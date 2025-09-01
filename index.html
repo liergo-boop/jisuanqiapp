@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>app.android.jisuanqi.com</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none; /* 禁止文本选择 */
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f0f0;
+      color: #333;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 400px;
+      height: 600px;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 主界面 */
+    #main {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background-color: #007bff;
+      color: white;
+    }
+
+    .header button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.2em;
+      cursor: pointer;
+    }
+
+    .display {
+      padding: 20px;
+      text-align: right;
+      font-size: 2rem;
+      min-height: 60px;
+      word-wrap: break-word;
+      background-color: #f8f9fa;
+    }
+
+    .history {
+      max-height: 80px;
+      overflow-y: auto;
+      font-size: 0.9em;
+      color: #666;
+      padding: 5px 15px;
+      background-color: #f1f3f5;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1px;
+      background-color: #ddd;
+      flex-grow: 1;
+    }
+
+    button {
+      padding: 18px;
+      font-size: 1.1rem;
+      border: none;
+      background: white;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:active {
+      background: #e0e0e0;
+    }
+
+    .operator {
+      background-color: #ff9500;
+      color: white;
+    }
+
+    .operator:active {
+      background-color: #e68600;
+    }
+
+    .function {
+      background-color: #a6a6a6;
+      color: white;
+    }
+
+    .function:active {
+      background-color: #909090;
+    }
+
+    .equals {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .equals:active {
+      background-color: #0069d9;
+    }
+
+    /* 设置界面 */
+    #settings {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: white;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .settings-header {
+      padding: 16px;
+      background-color: #007bff;
+      color: white;
+      text-align: center;
+      font-size: 1.2em;
+    }
+
+    .settings-back {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.2em;
+      cursor: pointer;
+    }
+
+    .settings-content {
+      padding: 20px;
+      flex-grow: 1;
+      overflow-y: auto;
+    }
+
+    .setting-item {
+      padding: 16px;
+      border-bottom: 1px solid #eee;
+      font-size: 1.1em;
+      color: #007bff;
+    }
+
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      display: none;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      max-width: 300px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-title {
+      font-size: 1.3em;
+      margin-bottom: 10px;
+    }
+
+    .modal-close {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 主界面 -->
+    <div id="main">
+      <div class="header">
+        <span>计算器</span>
+        <button id="settingsBtn">⚙️</button>
+      </div>
+      <div class="history" id="history"></div>
+      <div class="display" id="display">0</div>
+      <div class="buttons">
+        <!-- 第一行 -->
+        <button class="function" data-action="clear">C</button>
+        <button class="function" data-action="plusMinus">±</button>
+        <button class="function" data-action="percent">%</button>
+        <button class="operator" data-op="/">÷</button>
+        <button class="function" data-action="backspace">⌫</button>
+
+        <!-- 第二行 -->
+        <button data-num="7">7</button>
+        <button data-num="8">8</button>
+        <button data-num="9">9</button>
+        <button class="operator" data-op="*">×</button>
+        <button class="function" data-action="sqrt">√</button>
+
+        <!-- 第三行 -->
+        <button data-num="4">4</button>
+        <button data-num="5">5</button>
+        <button data-num="6">6</button>
+        <button class="operator" data-op="-">−</button>
+        <button class="function" data-action="pow">x²</button>
+
+        <!-- 第四行 -->
+        <button data-num="1">1</button>
+        <button data-num="2">2</button>
+        <button data-num="3">3</button>
+        <button class="operator" data-op="+">+</button>
+        <button class="function" data-action="oneOver">1/x</button>
+
+        <!-- 第五行 -->
+        <button data-num="0" style="grid-column: span 2;">0</button>
+        <button data-num=".">.</button>
+        <button class="equals" data-op="=">=</button>
+        <button class="function" data-action="equals">=</button>
+      </div>
+    </div>
+
+    <!-- 设置界面 -->
+    <div id="settings">
+      <div class="settings-header">
+        设置
+        <button class="settings-back" id="backBtn">←</button>
+      </div>
+      <div class="settings-content">
+        <div class="setting-item" id="aboutBtn">关于软件</div>
+        <div class="setting-item" id="checkUpdateBtn">检查更新</div>
+        <div class="setting-item" id="userAgreementBtn">用户协议</div>
+        <div class="setting-item" id="privacyPolicyBtn">隐私协议</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模态框 -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <p class="modal-title" id="modalTitle">提示</p>
+      <button class="modal-close" id="modalClose">确定</button>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let currentInput = '0';
+    let operator = null;
+    let previousInput = null;
+    let waitingForOperand = false;
+    let historyLog = [];
+
+    const display = document.getElementById('display');
+    const history = document.getElementById('history');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalClose = document.getElementById('modalClose');
+    const settings = document.getElementById('settings');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const backBtn = document.getElementById('backBtn');
+    const aboutBtn = document.getElementById('aboutBtn');
+    const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+    const userAgreementBtn = document.getElementById('userAgreementBtn');
+    const privacyPolicyBtn = document.getElementById('privacyPolicyBtn');
+
+    // 更新显示
+    function updateDisplay() {
+      display.textContent = currentInput;
+    }
+
+    // 添加到历史
+    function addToHistory(equation) {
+      historyLog.unshift(equation);
+      if (historyLog.length > 10) historyLog.pop();
+      history.innerHTML = historyLog.map(h => `<div>${h}</div>`).join('');
+    }
+
+    // 计算函数
+    function performCalculation() {
+      const prev = parseFloat(previousInput);
+      const curr = parseFloat(currentInput);
+      let result = 0;
+
+      if (isNaN(prev) || isNaN(curr)) return;
+
+      switch (operator) {
+        case '+':
+          result = prev + curr;
+          break;
+        case '-':
+          result = prev - curr;
+          break;
+        case '*':
+          result = prev * curr;
+          break;
+        case '/':
+          if (curr === 0) {
+            showModal('错误：不能除以零！');
+            return null;
+          }
+          result = prev / curr;
+          break;
+        default:
+          return null;
+      }
+
+      return result;
+    }
+
+    // 处理数字输入
+    document.querySelectorAll('[data-num]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const num = btn.getAttribute('data-num');
+        if (waitingForOperand) {
+          currentInput = num;
+          waitingForOperand = false;
+        } else {
+          currentInput = currentInput === '0' ? num : currentInput + num;
+        }
+        updateDisplay();
+      });
+    });
+
+    // 操作符
+    document.querySelectorAll('[data-op]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const op = btn.getAttribute('data-op');
+        const inputValue = parseFloat(currentInput);
+
+        if (operator && !waitingForOperand) {
+          const result = performCalculation();
+          if (result !== null) {
+            currentInput = String(result);
+            addToHistory(`${previousInput} ${operator} ${inputValue} = ${result}`);
+            previousInput = currentInput;
+          } else {
+            operator = null;
+            return;
+          }
+        } else {
+          previousInput = currentInput;
+        }
+
+        operator = op;
+        waitingForOperand = true;
+        updateDisplay();
+      });
+    });
+
+    // 功能按钮
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.getAttribute('data-action');
+
+        switch (action) {
+          case 'clear':
+            currentInput = '0';
+            operator = null;
+            previousInput = null;
+            waitingForOperand = false;
+            updateDisplay();
+            break;
+
+          case 'backspace':
+            if (currentInput.length > 1) {
+              currentInput = currentInput.slice(0, -1);
+            } else {
+              currentInput = '0';
+            }
+            updateDisplay();
+            break;
+
+          case 'plusMinus':
+            currentInput = currentInput.startsWith('-') ? currentInput.slice(1) : '-' + currentInput;
+            updateDisplay();
+            break;
+
+          case 'percent':
+            const value = parseFloat(currentInput) / 100;
+            currentInput = String(value);
+            updateDisplay();
+            break;
+
+          case 'sqrt':
+            const val = parseFloat(currentInput);
+            if (val < 0) {
+              showModal('错误：负数不能开平方！');
+              return;
+            }
+            currentInput = String(Math.sqrt(val));
+            addToHistory(`√(${val}) = ${currentInput}`);
+            updateDisplay();
+            waitingForOperand = true;
+            break;
+
+          case 'pow':
+            const v = parseFloat(currentInput);
+            currentInput = String(v * v);
+            addToHistory(`${v}² = ${currentInput}`);
+            updateDisplay();
+            waitingForOperand = true;
+            break;
+
+          case 'oneOver':
+            const x = parseFloat(currentInput);
+            if (x === 0) {
+              showModal('错误：不能除以零！');
+              return;
+            }
+            currentInput = String(1 / x);
+            addToHistory(`1/${x} = ${currentInput}`);
+            updateDisplay();
+            waitingForOperand = true;
+            break;
+        }
+      });
+    });
+
+    // 等于键
+    document.querySelector('[data-op="="]').addEventListener('click', () => {
+      if (!operator || !previousInput || waitingForOperand) return;
+
+      const result = performCalculation();
+      if (result !== null) {
+        addToHistory(`${previousInput} ${operator} ${currentInput} = ${result}`);
+        currentInput = String(result);
+        operator = null;
+        waitingForOperand = true;
+        updateDisplay();
+      }
+    });
+
+    // 设置界面控制
+    settingsBtn.addEventListener('click', () => {
+      settings.style.display = 'flex';
+    });
+
+    backBtn.addEventListener('click', () => {
+      settings.style.display = 'none';
+    });
+
+    // 模态框控制
+    function showModal(message) {
+      modalTitle.textContent = message;
+      modal.style.display = 'flex';
+    }
+
+    modalClose.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    // 设置项点击事件
+    aboutBtn.addEventListener('click', () => {
+      showModal('计算器 v1.0\n开发者：二狗游戏\n© 2025');
+    });
+
+    checkUpdateBtn.addEventListener('click', () => {
+      showModal('正在检查更新...\n（v1.0）\n当前已是最新版本。');
+    });
+
+    userAgreementBtn.addEventListener('click', () => {
+      showModal('用户协议：\n1. 本软件免费使用。\n2. 禁止用于非法用途。\n3. 作者不承担任何责任。');
+    });
+
+    privacyPolicyBtn.addEventListener('click', () => {
+      showModal('隐私协议：\n1. 本软件不收集任何用户数据。\n2. 所有计算在本地完成。\n3. 无网络权限。');
+    });
+
+    // 初始化
+    updateDisplay();
+  </script>
+</body>
+</html>
